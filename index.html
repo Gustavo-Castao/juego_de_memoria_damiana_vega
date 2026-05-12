@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Legado de Damiana Vega - Memoria Comechingona</title>
+    <style>
+        * {
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #2d5a3b, #1a3a2a);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+        }
+
+        .game-container {
+            background: rgba(0,0,0,0.2);
+            border-radius: 30px;
+            padding: 25px;
+            backdrop-filter: blur(3px);
+            max-width: 900px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #f7e6c4;
+            margin: 0 0 5px 0;
+            font-size: 1.6rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #f0d89e;
+            margin-bottom: 25px;
+            font-style: italic;
+            font-size: 0.9rem;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #2a4a35;
+            padding: 12px 20px;
+            border-radius: 50px;
+            margin-bottom: 25px;
+            color: #f7e6c4;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .pairs-left {
+            background: #1a3a2a;
+            padding: 5px 15px;
+            border-radius: 30px;
+            font-weight: bold;
+        }
+
+        .message {
+            font-size: 0.9rem;
+            padding: 8px 16px;
+            background: #f7e6c4;
+            color: #2d5a3b;
+            border-radius: 50px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .reset-btn {
+            background: #e8b84a;
+            border: none;
+            padding: 8px 20px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            border-radius: 40px;
+            cursor: pointer;
+            color: #1a3a2a;
+        }
+
+        .reset-btn:active {
+            background: #d4a030;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        /* Carta con alto y ancho FIJOS - sin reflow */
+        .card {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            max-width: 130px;
+            margin: 0 auto;
+            cursor: pointer;
+            position: relative;
+        }
+
+        /* Caras de la carta */
+        .card-front, .card-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+            transition: 0.3s;
+        }
+
+        /* Cara trasera (oculta inicialmente) */
+        .card-back {
+            background: #f7e6c4;
+            border: 2px solid #e8b84a;
+            flex-direction: column;
+            padding: 8px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            color: #2d5a3b;
+            transform: rotateY(180deg);
+            overflow-y: auto;
+            word-break: break-word;
+        }
+
+        /* Cara frontal (visible) */
+        .card-front {
+            background: #e8b84a;
+            border: 2px solid #f7e6c4;
+            font-size: 2.5rem;
+            transform: rotateY(0deg);
+        }
+
+        /* Estado volteado */
+        .card.flipped .card-front {
+            transform: rotateY(180deg);
+        }
+
+        .card.flipped .card-back {
+            transform: rotateY(0deg);
+        }
+
+        /* Estado emparejado */
+        .card.matched {
+            cursor: default;
+            opacity: 0.5;
+        }
+
+        .card.matched .card-front,
+        .card.matched .card-back {
+            background: #4a7a5c;
+            border-color: #90be6d;
+        }
+
+        .card.matched .card-front::after {
+            content: "✓✓";
+            font-size: 2rem;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+        }
+
+        .card.matched .card-front span {
+            display: none;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.85);
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background-color: #fef5e0;
+            margin: 0 auto;
+            padding: 20px;
+            border-radius: 28px;
+            width: 90%;
+            max-width: 500px;
+            text-align: center;
+            animation: slideUp 0.4s ease;
+            position: relative;
+        }
+
+        .close-modal {
+            position: absolute;
+            right: 18px;
+            top: 10px;
+            font-size: 32px;
+            font-weight: bold;
+            color: #888;
+            cursor: pointer;
+        }
+
+        .modal h2 {
+            color: #8b5a2b;
+            margin: 0 0 10px;
+            font-size: 1.4rem;
+        }
+
+        .modal p {
+            font-size: 0.9rem;
+            line-height: 1.5;
+            color: #1e2a3a;
+            text-align: left;
+        }
+
+        .modal-img {
+            width: 70px;
+            height: 70px;
+            background: #c49a3e;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 10px auto;
+            font-size: 2rem;
+        }
+
+        #bioText {
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        @media (max-width: 550px) {
+            .cards-grid { gap: 8px; }
+            .card-back { font-size: 0.65rem; padding: 5px; }
+            h1 { font-size: 1.2rem; }
+            .stats { font-size: 0.75rem; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <h1>🪶 El Legado de Damiana Vega 🪶</h1>
+    <div class="subtitle">Última descendiente comechingona de Merlo</div>
+    
+    <div class="stats">
+        <span>🎴 Memoria Cultural</span>
+        <span class="pairs-left" id="pairsLeft">Pares encontrados: 0 / 6</span>
+        <button class="reset-btn" id="resetBtn">🔄 Reiniciar</button>
+    </div>
+    
+    <div class="cards-grid" id="cardsContainer"></div>
+    
+    <div class="stats" style="justify-content: center;">
+        <div class="message" id="statusMessage">🌸 Encuentra las parejas de la historia de Damiana Vega</div>
+    </div>
+</div>
+
+<!-- MODAL Biografía -->
+<div id="biographyModal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal">&times;</span>
+        <div class="modal-img">🪶</div>
+        <h2>🌸 Damiana Vega 🌸</h2>
+        <div id="bioText">
+            <p><strong>Damiana Vega (c. 1900-1999)</strong> fue la última descendiente directa de los comechingones en la <strong>Villa de Merlo, San Luis</strong>, y se convirtió en el máximo símbolo de la identidad serrana.</p>
+            <p>Habitante del paraje <strong>El Rincón</strong>, donde vivía de forma austera en una casa de piedra construida por ella misma, fue reconocida como una sabia curandera y experta en las propiedades medicinales de la flora local.</p>
+            <p>Su longevidad y vitalidad la llevaron a la fama nacional en los años 80, transformándose en una referente cultural que preservó el conocimiento ancestral de su pueblo.</p>
+            <p>Falleció a los <strong>99 años</strong>, dejando un legado que hoy se homenajea en la toponimia de la zona, como el <strong>arroyo Damiana Vega</strong>, y en la memoria colectiva del Valle del Conlara.</p>
+            <p style="margin-top: 15px; font-style: italic; text-align: center;">⭐ "Guardiana de la memoria comechingona, su espíritu vive en las sierras de Merlo" ⭐</p>
+        </div>
+        <button class="reset-btn" id="closeModalBtn" style="margin-top: 15px;">✨ Volver al juego ✨</button>
+    </div>
+</div>
+
+<script>
+    const cardsData = [
+        { pairId: 0, text: "Nació aprox. en 1900 y falleció en noviembre de 1999", emoji: "📅" },
+        { pairId: 1, text: "Última descendiente directa comechingona en Villa de Merlo", emoji: "🪶" },
+        { pairId: 2, text: "Vivió en El Rincón, en casa de piedra y adobe construida por ella", emoji: "🏠" },
+        { pairId: 3, text: "Sabia curandera con conocimiento profundo de hierbas medicinales", emoji: "🌿" },
+        { pairId: 4, text: "Figura mediática nacional en los 80 por TV (El Espejo)", emoji: "📺" },
+        { pairId: 5, text: "Un arroyo local lleva su nombre, símbolo cultural de Merlo", emoji: "🏞️" }
+    ];
+
+    let cards = [];
+    let flippedCards = [];
+    let matchedPairs = 0;
+    let lockBoard = false;
+    let timeoutId = null;
+    
+    const cardsContainer = document.getElementById('cardsContainer');
+    const pairsLeftSpan = document.getElementById('pairsLeft');
+    const statusMessage = document.getElementById('statusMessage');
+    const resetBtn = document.getElementById('resetBtn');
+    const modal = document.getElementById('biographyModal');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const closeSpan = document.querySelector('.close-modal');
+    
+    function shuffleArray(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+    
+    function buildDeck() {
+        let deck = [];
+        cardsData.forEach((card) => {
+            deck.push({ pairId: card.pairId, text: card.text, emoji: card.emoji, matched: false, flipped: false });
+            deck.push({ pairId: card.pairId, text: card.text, emoji: card.emoji, matched: false, flipped: false });
+        });
+        return shuffleArray(deck);
+    }
+    
+    function updateStats() {
+        pairsLeftSpan.textContent = `Pares encontrados: ${matchedPairs} / 6`;
+        if (matchedPairs === 6) {
+            statusMessage.innerHTML = '🎉 ¡COMPLETASTE EL LEGADO! 🎉';
+            showModal();
+        }
+    }
+    
+    function checkMatch() {
+        const [card1, card2] = flippedCards;
+        
+        if (card1.pairId === card2.pairId) {
+            card1.matched = true;
+            card2.matched = true;
+            card1.element.classList.add('matched');
+            card2.element.classList.add('matched');
+            matchedPairs++;
+            updateStats();
+            flippedCards = [];
+            statusMessage.innerHTML = '✅ ¡Correcto! Conoces su historia';
+            lockBoard = false;
+            
+            setTimeout(() => {
+                if (matchedPairs !== 6) statusMessage.innerHTML = '🌸 Sigue encontrando parejas';
+            }, 1000);
+        } else {
+            statusMessage.innerHTML = '❌ No son pareja. ¡Sigue intentando!';
+            
+            timeoutId = setTimeout(() => {
+                card1.element.classList.remove('flipped');
+                card2.element.classList.remove('flipped');
+                card1.flipped = false;
+                card2.flipped = false;
+                flippedCards = [];
+                lockBoard = false;
+                if (matchedPairs !== 6) statusMessage.innerHTML = '🌸 Encuentra las parejas';
+            }, 800);
+        }
+    }
+    
+    function flipCard(card, element, index) {
+        if (lockBoard) return;
+        if (card.matched) return;
+        if (card.flipped) return;
+        
+        if (timeoutId) {
+            clearTimeout(timeoutId);
+            timeoutId = null;
+        }
+        
+        if (flippedCards.length === 2) {
+            return;
+        }
+        
+        element.classList.add('flipped');
+        card.flipped = true;
+        flippedCards.push(card);
+        
+        if (flippedCards.length === 2) {
+            lockBoard = true;
+            checkMatch();
+        }
+    }
+    
+    function renderGame() {
+        cardsContainer.innerHTML = '';
+        cards.forEach((card, index) => {
+            const cardDiv = document.createElement('div');
+            cardDiv.className = 'card';
+            if (card.flipped) cardDiv.classList.add('flipped');
+            if (card.matched) cardDiv.classList.add('matched');
+            
+            // Cara frontal
+            const frontDiv = document.createElement('div');
+            frontDiv.className = 'card-front';
+            frontDiv.innerHTML = '<span>❓</span>';
+            
+            // Cara trasera
+            const backDiv = document.createElement('div');
+            backDiv.className = 'card-back';
+            backDiv.innerHTML = `${card.emoji}<br><span style="font-size:0.65rem;">${card.text}</span>`;
+            
+            cardDiv.appendChild(frontDiv);
+            cardDiv.appendChild(backDiv);
+            cardDiv.addEventListener('click', () => flipCard(card, cardDiv, index));
+            cardsContainer.appendChild(cardDiv);
+            card.element = cardDiv;
+        });
+    }
+    
+    function resetGame() {
+        if (timeoutId) {
+            clearTimeout(timeoutId);
+            timeoutId = null;
+        }
+        
+        cards = buildDeck();
+        flippedCards = [];
+        matchedPairs = 0;
+        lockBoard = false;
+        renderGame();
+        updateStats();
+        statusMessage.innerHTML = '🌸 Encuentra las parejas de la historia de Damiana Vega';
+        closeModal();
+    }
+    
+    function showModal() {
+        modal.style.display = 'flex';
+    }
+    
+    function closeModal() {
+        modal.style.display = 'none';
+    }
+    
+    resetBtn.addEventListener('click', resetGame);
+    closeModalBtn.addEventListener('click', closeModal);
+    closeSpan.addEventListener('click', closeModal);
+    window.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+    });
+    
+    resetGame();
+</script>
+</body>
+</html>
